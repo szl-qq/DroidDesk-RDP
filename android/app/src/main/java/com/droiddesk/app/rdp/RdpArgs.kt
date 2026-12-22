@@ -13,24 +13,32 @@ object RdpArgs {
     /** 解析最终的桌面分辨率（宽、高）。"fit" 时按手机屏幕比例折算，长边不超过 1920。 */
     fun resolveDesktopSize(profile: PcProfile, phoneW: Int, phoneH: Int): Pair<Int, Int> {
         val fixed = Regex("^(\\d{3,4})x(\\d{3,4})$").matchEntire(profile.resolution)
-        if (fixed != null) {
-            val w = fixed.groupValues[1].toIntOrNull() ?: 1280
-            val h = fixed.groupValues[2].toIntOrNull() ?: 720
-            return w to h
+        val size = if (fixed != null) {
+            (fixed.groupValues[1].toIntOrNull() ?: 1280) to (fixed.groupValues[2].toIntOrNull() ?: 720)
+        } else {
+            val sw = max(phoneW, 1)
+            val sh = max(phoneH, 1)
+            val longSide = max(sw, sh)
+            val scale = if (longSide > 1920) 1920f / longSide else 1f
+            var w = (sw * scale).roundToInt() / 2 * 2
+            var h = (sh * scale).roundToInt() / 2 * 2
+            if (min(w, h) < 600) {
+                val k = 600f / min(w, h)
+                w = ((w * k).roundToInt() / 2 * 2).coerceAtMost(2560)
+                h = ((h * k).roundToInt() / 2 * 2).coerceAtMost(2560)
+            }
+            w.coerceAtLeast(800) to h.coerceAtLeast(600)
         }
-        val sw = max(phoneW, 1)
-        val sh = max(phoneH, 1)
-        val longSide = max(sw, sh)
-        val scale = if (longSide > 1920) 1920f / longSide else 1f
-        var w = (sw * scale).roundToInt() / 2 * 2
-        var h = (sh * scale).roundToInt() / 2 * 2
-        // Windows 桌面最小 800x600；极端窄屏时按比例补足短边
-        if (min(w, h) < 600) {
-            val k = 600f / min(w, h)
-            w = ((w * k).roundToInt() / 2 * 2).coerceAtMost(2560)
-            h = ((h * k).roundToInt() / 2 * 2).coerceAtMost(2560)
+        val (w, h) = size
+        return when (profile.orientation) {
+            "portrait" -> if (w < h) w to h else h to w
+            "landscape" -> if (w >= h) w to h else h to w
+            else -> if (phoneW < phoneH) {
+                if (w <= h) w to h else h to w
+            } else {
+                if (w >= h) w to h else h to w
+            }
         }
-        return w.coerceAtLeast(800) to h.coerceAtLeast(600)
     }
 
     fun build(profile: PcProfile, phoneW: Int, phoneH: Int, clipboard: Boolean, logLevel: String = "WARN"): Array<String> {
@@ -84,7 +92,14 @@ object RdpArgs {
         }
 
         if (clipboard) args.add("+clipboard")
-        args.add("/disp")
+        // 按电脑配置决定是否将 Windows 系统声音输出到 Android 本机。
+        if (profile.audioEnabled) {
+            args.add("/audio-mode:0")
+            args.add("/sound")
+        }
+        // 只有自动方向模式启用 Display Control；固定方向模式不开放动态显示通道，
+        // 避免服务端/手机旋转通过 /disp 改写已固定的远程桌面尺寸。
+        if (profile.orientation == "auto") args.add("/disp")
         args.add("/kbd:unicode:on")
         args.add("/log-level:" + logLevel)
         return args.toTypedArray()

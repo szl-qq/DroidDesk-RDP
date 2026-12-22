@@ -26,6 +26,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -89,6 +90,18 @@ class SessionActivity : AppCompatActivity(),
     private var imeVisible = false
     private var barsVisible = true
 
+    private var taskRemovalReceiverRegistered = false
+
+    /**
+     * 最近任务卡片被划掉时，由 TaskRemovalService 通知当前会话主动清理。
+     */
+    private val taskRemovedReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            Log.i(TAG, "app task removed; disconnecting RDP session")
+            disconnectAndFinish()
+        }
+    }
+
     /** 最近一次向电脑申请（或电脑实际生效）的桌面分辨率，用于旋转时避免重复请求。 */
     private var requestedW = 0
     private var requestedH = 0
@@ -126,6 +139,22 @@ class SessionActivity : AppCompatActivity(),
             return
         }
         profile = p
+
+        ContextCompat.registerReceiver(
+            this,
+            taskRemovedReceiver,
+            android.content.IntentFilter(SessionTaskRemovalService.ACTION_TASK_REMOVED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        taskRemovalReceiverRegistered = true
+        startService(Intent(this, SessionTaskRemovalService::class.java))
+
+        // 固定方向模式同时锁定 Android 会话页面方向，避免手机旋转导致远程桌面视口跟着旋转。
+        requestedOrientation = when (profile.orientation) {
+            "portrait" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            "landscape" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        }
 
         setupWindow()
         setupUi()
@@ -348,7 +377,29 @@ class SessionActivity : AppCompatActivity(),
         }, "rdp-release").start()
     }
 
+    /**
+     * 结束远程输入状态，避免会话关闭时修饰键仍保持按下，
+     * 同时关闭并重建 Android IME 输入连接。
+     */
+    private fun resetInputState() {
+        try {
+            kbMapper.clearlAllModifiers()
+        } catch (t: Throwable) {
+            Log.w(TAG, "clear keyboard modifiers failed", t)
+        }
+        try {
+            val imm = getSystemService(InputMethodManager::class.java)
+            imm?.hideSoftInputFromWindow(binding.imeInput.windowToken, 0)
+            imm?.restartInput(binding.imeInput)
+            binding.imeInput.clearFocus()
+        } catch (t: Throwable) {
+            Log.w(TAG, "reset IME input connection failed", t)
+        }
+        imeVisible = false
+    }
+
     private fun disconnectAndFinish() {
+        if (!disconnectRequested) resetInputState()
         disconnectRequested = true
         val inst = instance
         if (inst != 0L && (phase == Phase.CONNECTED || phase == Phase.CONNECTING)) {
@@ -371,6 +422,7 @@ class SessionActivity : AppCompatActivity(),
 
     private fun finishQuietly() {
         if (isFinishing || isDestroyed) return
+        stopService(Intent(this, SessionTaskRemovalService::class.java))
         finish()
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
@@ -442,7 +494,10 @@ class SessionActivity : AppCompatActivity(),
 
     private fun syncDesktopWithOrientation(force: Boolean, notifyUser: Boolean = false) {
         if (phase != Phase.CONNECTED || instance == 0L) return
-        if (profile.resolution != "fit") return
+        // 固定方向模式不执行任何旋转触发的远程分辨率调整。
+        // 该模式同时不会在 RdpArgs 中启用 /disp，避免另一条动态改尺寸路径。
+        if (profile.orientation != "auto") return
+
         val (sw, sh) = phoneSize()
         val (w, h) = RdpArgs.resolveDesktopSize(profile, sw, sh)
         if (!force) {
@@ -1151,16 +1206,26 @@ class SessionActivity : AppCompatActivity(),
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        // 会话页处理横竖屏切换不重建；布局尺寸变化后按新方向适配桌面，并在工具栏/按键条高度变化后刷新可见区域
+        // 固定方向模式由 requestedOrientation 锁定，不响应旋转尺寸变化。
+        // 自动模式才在方向变化后更新远程桌面分辨率。
         binding.root.post { updateSurfaceInsets() }
         binding.root.postDelayed({ updateSurfaceInsets() }, 200)
-        if (profile.resolution == "fit") {
-            // 等窗口度量更新到新方向后再请求电脑改分辨率
+        if (profile.orientation == "auto") {
             binding.root.postDelayed({ syncDesktopWithOrientation(force = false) }, 350)
         }
     }
 
     override fun onDestroy() {
+        // 覆盖系统回收 Activity、异常退出等非按钮退出路径。
+        resetInputState()
+        if (taskRemovalReceiverRegistered) {
+            try {
+                unregisterReceiver(taskRemovedReceiver)
+            } catch (t: Throwable) {
+                Log.w(TAG, "unregister task removal receiver failed", t)
+            }
+            taskRemovalReceiverRegistered = false
+        }
         statsRunning = false
         mainHandler.removeCallbacksAndMessages(null)
         certLatch?.let { latch ->

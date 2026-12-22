@@ -18,7 +18,9 @@ class AddEditActivity : AppCompatActivity() {
     private lateinit var binding: ActivityEditBinding
     private var existing: PcProfile? = null
     private var resValue = "fit"
+    private var orientationValue = "auto"
     private var qualityValue = "balanced"
+    private var audioEnabled = false
     private var suppressToggle = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,7 +42,9 @@ class AddEditActivity : AppCompatActivity() {
             binding.etPass.setText(p.password)
             binding.etDomain.setText(p.domain)
             resValue = p.resolution
+            orientationValue = p.orientation
             qualityValue = p.quality
+            audioEnabled = p.audioEnabled
             binding.btnDelete.visibility = android.view.View.VISIBLE
         } else {
             binding.toolbar.title = getString(R.string.add_pc)
@@ -53,7 +57,9 @@ class AddEditActivity : AppCompatActivity() {
 
         suppressToggle = true
         applyResSelection(resValue)
+        applyOrientationSelection(orientationValue)
         applyQualitySelection(qualityValue)
+        applyAudioSelection(audioEnabled)
         suppressToggle = false
 
         binding.toggleRes.addOnButtonCheckedListener { _, checkedId, isChecked ->
@@ -78,6 +84,19 @@ class AddEditActivity : AppCompatActivity() {
             binding.toggleRes.clearChecked()
             suppressToggle = false
         }
+        binding.toggleOrientation.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            orientationValue = when (checkedId) {
+                R.id.btnOrientationPortrait -> "portrait"
+                R.id.btnOrientationLandscape -> "landscape"
+                else -> "auto"
+            }
+            updateResolutionLabels()
+        }
+        binding.toggleAudio.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            audioEnabled = checkedId == R.id.btnAudioOn
+        }
         binding.toggleQuality.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
             qualityValue = when (checkedId) {
@@ -89,12 +108,38 @@ class AddEditActivity : AppCompatActivity() {
     }
 
     private fun applyResSelection(res: String) {
+        updateResolutionLabels()
         when (res) {
             "1280x720" -> binding.toggleRes.check(R.id.btnRes720)
             "1600x900" -> binding.toggleRes2.check(R.id.btnRes900)
             "1920x1080" -> binding.toggleRes2.check(R.id.btnRes1080)
             else -> binding.toggleRes.check(R.id.btnResFit)
         }
+    }
+
+    private fun applyOrientationSelection(value: String) {
+        binding.toggleOrientation.check(when (value) {
+            "portrait" -> R.id.btnOrientationPortrait
+            "landscape" -> R.id.btnOrientationLandscape
+            else -> R.id.btnOrientationAuto
+        })
+    }
+
+    /**
+     * 固定分辨率选项按当前方向显示最终宽高，避免竖屏仍显示横屏尺寸。
+     * 实际连接参数仍由 RdpArgs.resolveDesktopSize 统一计算。
+     */
+    private fun updateResolutionLabels() {
+        val portrait = orientationValue == "portrait"
+        binding.btnRes720.text = if (portrait) "720×1280" else "1280×720"
+        binding.btnRes900.text = if (portrait) "900×1600" else "1600×900"
+        binding.btnRes1080.text = if (portrait) "1080×1920" else "1920×1080"
+    }
+
+    private fun applyAudioSelection(enabled: Boolean) {
+        binding.toggleAudio.check(
+            if (enabled) R.id.btnAudioOn else R.id.btnAudioOff
+        )
     }
 
     private fun applyQualitySelection(q: String) {
@@ -166,7 +211,9 @@ class AddEditActivity : AppCompatActivity() {
             password = pass,
             domain = domain,
             resolution = resValue,
+            orientation = orientationValue,
             quality = qualityValue,
+            audioEnabled = audioEnabled,
             fingerprint = old?.fingerprint ?: "",
             lastConnected = old?.lastConnected ?: 0L
         )
