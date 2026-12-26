@@ -1,8 +1,8 @@
 ﻿# 一键发布 DroidDesk RDP 到 GitHub（清理旧文件 → 提交 → 推送 main → 打 tag → 创建 Release 并上传 APK）
 # 用法：在仓库根目录运行  powershell -ExecutionPolicy Bypass -File scripts\publish-release.ps1
-#       发布指定版本：      powershell -ExecutionPolicy Bypass -File scripts\publish-release.ps1 -Version 2.1.1
+#       发布指定版本：      powershell -ExecutionPolicy Bypass -File scripts\publish-release.ps1 -Version 2.2.0
 # 令牌从 %USERPROFILE%\.git-credentials 读取，不会打印到屏幕。
-param([string]$Version = "2.1.1")
+param([string]$Version = "2.2.0")
 $ErrorActionPreference = "Stop"
 $Tag = "v$Version"
 $RepoName = "DroidDesk-RDP"

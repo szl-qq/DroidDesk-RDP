@@ -225,6 +225,25 @@
                     android:text="1920×1080" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilCustomRes"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="自定义分辨率（如 1366x768，可不填）"
+                app:helperText="填写后优先使用；点上方预设可清空。宽 640–3840、高 480–2160">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etCustomRes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionDone"
+                    android:inputType="textNoSuggestions"
+                    android:maxLength="16"
+                    android:singleLine="true" />
+            </com.google.android.material.textfield.TextInputLayout>
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

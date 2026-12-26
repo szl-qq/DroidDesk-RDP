@@ -126,9 +126,11 @@ class PcListFragment : Fragment() {
             val b = holder.b
             b.tvName.text = p.name.ifBlank { p.host }
             val user = if (p.username.isNotBlank()) " · ${p.username}" else ""
+            val legacy = if (p.legacyCompat) " · Win7 兼容" else ""
             val last = if (p.lastConnected > 0) " · 上次 ${fmt.format(Date(p.lastConnected))}" else ""
-            b.tvAddress.text = "${p.host}:${p.port}$user$last"
+            b.tvAddress.text = "${p.host}:${p.port}$user$legacy$last"
             b.root.setOnClickListener { onClick(p) }
+            b.root.setOnLongClickListener { onMore(it, p); true }
             b.btnMore.setOnClickListener { onMore(it, p) }
         }
     }

@@ -13,6 +13,8 @@ class AddEditActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_PROFILE_ID = "profile_id"
+        private val PRESETS = setOf("fit", "1280x720", "1600x900", "1920x1080")
+        private val CUSTOM_RE = Regex("^(\\d{3,4})\\s*[xX×*]\\s*(\\d{3,4})$")
     }
 
     private lateinit var binding: ActivityEditBinding
@@ -39,7 +41,13 @@ class AddEditActivity : AppCompatActivity() {
             binding.etUser.setText(p.username)
             binding.etPass.setText(p.password)
             binding.etDomain.setText(p.domain)
-            resValue = p.resolution
+            if (p.resolution in PRESETS) {
+                resValue = p.resolution
+            } else {
+                // 旧配置里的自定义分辨率：回填到自定义输入框，预设恢复“跟随手机”
+                resValue = "fit"
+                binding.etCustomRes.setText(p.resolution)
+            }
             qualityValue = p.quality
             binding.swLegacy.isChecked = p.legacyCompat
             binding.btnDelete.visibility = android.view.View.VISIBLE
@@ -65,6 +73,8 @@ class AddEditActivity : AppCompatActivity() {
                 R.id.btnRes720 -> "1280x720"
                 else -> resValue
             }
+            binding.etCustomRes.setText("")
+            binding.tilCustomRes.error = null
             suppressToggle = true
             binding.toggleRes2.clearChecked()
             suppressToggle = false
@@ -76,6 +86,8 @@ class AddEditActivity : AppCompatActivity() {
                 R.id.btnRes1080 -> "1920x1080"
                 else -> resValue
             }
+            binding.etCustomRes.setText("")
+            binding.tilCustomRes.error = null
             suppressToggle = true
             binding.toggleRes.clearChecked()
             suppressToggle = false
@@ -158,6 +170,22 @@ class AddEditActivity : AppCompatActivity() {
             Toast.makeText(this, "提示：密码为空，Windows 默认不允许空密码账户远程登录", Toast.LENGTH_LONG).show()
         }
 
+        // 自定义分辨率优先于预设：校验范围后规范化为 宽x高（如 1366x768）
+        val customRaw = binding.etCustomRes.text?.toString().orEmpty().trim()
+        var finalRes = resValue
+        if (customRaw.isNotEmpty()) {
+            val m = CUSTOM_RE.matchEntire(customRaw)
+            val cw = m?.groupValues?.get(1)?.toIntOrNull()
+            val ch = m?.groupValues?.get(2)?.toIntOrNull()
+            if (cw == null || ch == null || cw !in 640..3840 || ch !in 480..2160) {
+                binding.tilCustomRes.error = "格式：宽x高，宽 640–3840、高 480–2160（如 1366x768）"
+                binding.tilCustomRes.requestFocus()
+                return
+            }
+            binding.tilCustomRes.error = null
+            finalRes = "${cw}x${ch}"
+        }
+
         val old = existing
         val profile = PcProfile(
             id = old?.id ?: ProfileStore.newId(),
@@ -167,7 +195,7 @@ class AddEditActivity : AppCompatActivity() {
             username = user,
             password = pass,
             domain = domain,
-            resolution = resValue,
+            resolution = finalRes,
             quality = qualityValue,
             legacyCompat = binding.swLegacy.isChecked,
             fingerprint = old?.fingerprint ?: "",

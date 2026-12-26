@@ -1,6 +1,7 @@
 package com.droiddesk.app.model
 
 import android.content.Context
+import com.droiddesk.app.util.SecretVault
 import org.json.JSONArray
 import java.util.UUID
 
@@ -19,6 +20,9 @@ object ProfileStore {
     private const val KEY_SESSION_ORIENTATION = "session_orientation"
     private const val KEY_BACK_AS_ESC = "back_as_esc"
     private const val KEY_AUDIO_ENABLED = "audio_enabled"
+    private const val KEY_TOUCH_MODE = "touch_mode"
+    private const val KEY_AUTO_RECONNECT = "auto_reconnect"
+    private const val KEY_PASS_ENC = "pass_enc"
 
     const val ORIENT_AUTO = "auto"
     const val ORIENT_LANDSCAPE = "landscape"
@@ -30,22 +34,47 @@ object ProfileStore {
     fun loadProfiles(ctx: Context): MutableList<PcProfile> {
         val out = mutableListOf<PcProfile>()
         val raw = prefs(ctx).getString(KEY_PCS, null) ?: return out
+        var migratedPlaintext = false
         try {
             val arr = JSONArray(raw)
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
                 val p = PcProfile.fromJson(o)
+                val enc = o.optString(KEY_PASS_ENC, "")
+                if (enc.isNotEmpty()) {
+                    // 密文解不开（例如换机恢复备份）时留空，进入会话会提示重新输入密码
+                    p.password = SecretVault.decrypt(enc) ?: ""
+                } else if (p.password.isNotEmpty()) {
+                    // 旧版本明文密码：读取后立即触发一次加密迁移
+                    migratedPlaintext = true
+                }
                 if (p.host.isNotBlank() && p.id.isNotBlank()) out.add(p)
             }
         } catch (_: Exception) {
             // 数据损坏时忽略，避免启动闪退
+        }
+        if (migratedPlaintext) {
+            try {
+                saveProfiles(ctx, out)
+            } catch (_: Exception) {
+            }
         }
         return out
     }
 
     fun saveProfiles(ctx: Context, list: List<PcProfile>) {
         val arr = JSONArray()
-        for (p in list) arr.put(p.toJson())
+        for (p in list) {
+            val o = p.toJson()
+            if (p.password.isNotEmpty()) {
+                val enc = SecretVault.encrypt(p.password)
+                if (enc.isNotEmpty()) {
+                    o.put("password", "")
+                    o.put(KEY_PASS_ENC, enc)
+                }
+            }
+            arr.put(o)
+        }
         prefs(ctx).edit().putString(KEY_PCS, arr.toString()).apply()
     }
 
@@ -147,5 +176,23 @@ object ProfileStore {
 
     fun setAudioEnabled(ctx: Context, v: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_AUDIO_ENABLED, v).apply()
+    }
+
+    /** 上次使用的触摸模式（direct / trackpad / pointer），进入会话时恢复。 */
+    fun touchMode(ctx: Context): String {
+        val v = prefs(ctx).getString(KEY_TOUCH_MODE, "direct") ?: "direct"
+        return if (v == "trackpad" || v == "pointer") v else "direct"
+    }
+
+    fun setTouchMode(ctx: Context, v: String) {
+        val safe = if (v == "trackpad" || v == "pointer") v else "direct"
+        prefs(ctx).edit().putString(KEY_TOUCH_MODE, safe).apply()
+    }
+
+    /** 连接中断线后自动重连（最多 2 次），默认开启。 */
+    fun autoReconnect(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_AUTO_RECONNECT, true)
+
+    fun setAutoReconnect(ctx: Context, v: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_AUTO_RECONNECT, v).apply()
     }
 }

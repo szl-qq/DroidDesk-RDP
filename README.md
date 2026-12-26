@@ -5,7 +5,7 @@
 
 [![Platform](https://img.shields.io/badge/Android-7.0%2B%20(arm64--v8)-3DDC84?logo=android&logoColor=white)](#系统要求)
 [![Engine](https://img.shields.io/badge/FreeRDP-3.35.0-blue)](#技术栈)
-[![Version](https://img.shields.io/badge/version-v2.1.1-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.2.0-orange)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0%20%2F%20MPL--2.0-lightgrey)](LICENSE)
 
 ---
@@ -13,6 +13,7 @@
 ## 特性
 
 - **零电脑端**：直接连接 Windows 自带的远程桌面（`TermService` / 3389），无需安装被控端；兼容 NLA（CredSSP）与 TLS，开启“仅允许使用网络级别身份验证”的电脑也能连。
+- **安全与省心（v2.2.0）**：保存的密码改用 Android 系统密钥库（Keystore）AES-256-GCM 加密存储；连接旧系统因安全协商失败时自动弹窗建议「开启兼容并重试」；断线自动重连 2 次（可关）；记住上次触摸模式；支持自定义分辨率（如 1366x768）；状态栏显示会话时长。
 - **Windows 7 兼容（v2.1.1）**：编辑电脑打开「旧系统兼容（Windows 7 / Server 2008 R2）」开关后，强制 TLS 1.0、降低 OpenSSL 安全级别、允许回退 RDP 安全层并关闭 RemoteFX，可连接只开 TLS 1.0 的 Win7 / Server 2008 R2 远程桌面。
 - **电脑声音播放（v2.1.0）**：内置 FreeRDP 的 OpenSL ES 音频后端，通过 RDP 音频重定向（`/sound` + `/audio-mode:0`）把 Windows 上播放的音乐、视频、系统提示音实时送到手机扬声器/耳机；可在「设置 → 会话 → 播放电脑声音」关闭。
 - **底部导航三页（v2.1.0）**：首页改为底部导航——「电脑」「设置」「帮助」，一个页签一个独立界面（Fragment 切换、保留各自状态），在非“电脑”页按返回键先回到电脑页。
@@ -41,8 +42,8 @@
 
 ## 下载安装
 
-- 最新安装包：[`release/DroidDesk-RDP-v2.1.1.apk`](release/DroidDesk-RDP-v2.1.1.apk)（17,219,904 字节 ≈ 16.4 MB，v2.1.1，可直接覆盖 v2.0.1 / v2.0.2 / v2.1.0 安装，配置保留）
-  - SHA-256：`12984ab14c850f4744f7f70444692388518360af5e95cdf057ef47ed01952712`
+- 最新安装包：[`release/DroidDesk-RDP-v2.2.0.apk`](release/DroidDesk-RDP-v2.2.0.apk)（17,220,414 字节 ≈ 16.4 MB，v2.2.0，可直接覆盖旧版本安装，配置保留）
+  - SHA-256：`b60f10baef109611de63ade15772c0258a2c797d91df2f7a23b16718696a1735`
   - 签名：Android 调试签名（v2 方案），APK Signature Scheme v2；证书 SHA-256 `136c02fe…cf96f91`
   - 可从 GitHub Releases 下载同一文件
 - 也可以自行构建，见下方「构建」。
@@ -58,7 +59,7 @@
 ## 使用步骤
 
 1. 电脑：`设置 → 系统 → 远程桌面 → 启用远程桌面`；`cmd → ipconfig` 记下 IPv4 地址（如 `192.168.1.9`）；`whoami` 查看用户名。
-2. 手机安装 APK，打开后点 `+ 添加电脑`：地址、用户名、密码（电脑登录密码）、分辨率、画质 → `保存并连接`。连接 Windows 7 时打开「旧系统兼容（Windows 7 / Server 2008 R2）」并选固定分辨率。
+2. 手机安装 APK，打开后点 `+ 添加电脑`：地址、用户名、密码（电脑登录密码）、分辨率（可选预设或自定义 宽x高）、画质 → `保存并连接`。连接 Windows 7 时打开「旧系统兼容（Windows 7 / Server 2008 R2）」并选固定分辨率（连接失败时应用也会弹窗提示一键开启）。
 3. 首次连接核对证书弹窗 → `信任并继续`。
 4. 连上后就是电脑桌面。顶部有返回、模式切换、键盘、更多；底部是按键条。电脑上的声音会从手机播放。
 5. 首页底部是导航栏：「电脑」（已保存的电脑列表）/「设置」/「帮助」（使用帮助与版本信息），左右滑动点按即可切换页面。
@@ -128,7 +129,7 @@ Linux/macOS：`bash scripts/build-apk.sh`
 
 ## 发布到 GitHub
 
-仓库已初始化好本地 Git 提交，并附带一键发布脚本（会创建公开仓库并推送 `main` 分支，同时打 `v2.1.1` 标签）：
+仓库已初始化好本地 Git 提交，并附带一键发布脚本（会创建公开仓库并推送 `main` 分支，同时打 `v2.2.0` 标签）：
 
 - Windows：`powershell -ExecutionPolicy Bypass -File scripts/publish-to-github.ps1 -RepoName DroidDesk-RDP`
 - Linux/macOS：`bash scripts/publish-to-github.sh DroidDesk-RDP`
@@ -140,7 +141,7 @@ Linux/macOS：`bash scripts/build-apk.sh`
 1. 仅支持 `arm64-v8a`（未编译 `armeabi-v7a`）；APK 为调试签名。
 2. 不含 H.264 硬/软解码，复杂视频、3D 游戏帧率有限；局域网办公、网页、文档类足够。
 3. 不支持发送 `Ctrl+Alt+Del`（RDP 协议不允许远程注入安全注意序列），可用组合键面板里的 `Ctrl+Shift+Esc` 打开任务管理器。
-4. 连接信息（含密码）仅保存在手机本机应用私有存储的 SharedPreferences 中，未额外加密；请给手机设置锁屏密码。
+4. 电脑地址/用户名保存在应用私有 SharedPreferences；密码自 v2.2.0 起用 Android Keystore AES-256-GCM 加密后存放（旧版明文密码首次读取时自动迁移加密）。换机恢复备份后因密钥不同会要求重新输入密码；请仍给手机设置锁屏密码。
 5. 动态改分辨率依赖电脑的“显示控制”通道（Windows 10/11 专业版支持）；不支持的电脑会在旋转时提示，可断开重连或用固定分辨率。
 6. 当前版本尚未在多种机型/系统版本上做兼容性测试。
 7. 会话屏幕方向、指针灵敏度、方向锁定、声音开关等设置修改后，对下一次进入的会话生效（已连接的会话重新进入即可）。

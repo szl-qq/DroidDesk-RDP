@@ -40,6 +40,7 @@ import com.droiddesk.app.rdp.RdpErrors
 import com.freerdp.freerdpcore.services.LibFreeRDP
 import com.freerdp.freerdpcore.utils.KeyboardMapper
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -57,6 +58,8 @@ class SessionActivity : AppCompatActivity(),
     companion object {
         private const val TAG = "RdpSession"
         private const val EXTRA_PROFILE_ID = "profile_id"
+        private const val MAX_AUTO_RETRY = 2
+        private const val AUTO_RETRY_DELAY_MS = 1500L
 
         fun intent(ctx: Context, profileId: String): Intent =
             Intent(ctx, SessionActivity::class.java).putExtra(EXTRA_PROFILE_ID, profileId)
@@ -94,6 +97,22 @@ class SessionActivity : AppCompatActivity(),
     private var requestedW = 0
     private var requestedH = 0
 
+    /** 已连接起始时间（用于状态栏显示会话时长）。 */
+    @Volatile
+    private var connectedAt = 0L
+
+    /** 断线自动重连：已尝试次数；每次连接成功清零。 */
+    @Volatile
+    private var autoRetryCount = 0
+
+    /** 每次进入会话只主动建议一次“旧系统兼容”。 */
+    private var legacyPrompted = false
+
+    private val autoRetryRunnable = Runnable {
+        if (isFinishing || isDestroyed) return@Runnable
+        if (!disconnectRequested && phase == Phase.ENDED) reconnect()
+    }
+
     // 证书确认（阻塞 RDP 线程，等待主线程对话框结果）
     @Volatile
     private var certLatch: CountDownLatch? = null
@@ -127,6 +146,12 @@ class SessionActivity : AppCompatActivity(),
             return
         }
         profile = p
+        // 恢复上次使用的触摸模式（直接触摸 / 触控板 / 鼠标加速）
+        mode = when (ProfileStore.touchMode(this)) {
+            "trackpad" -> TouchMode.TRACKPAD
+            "pointer" -> TouchMode.POINTER
+            else -> TouchMode.DIRECT
+        }
 
         applySessionOrientation()
         setupWindow()
@@ -339,6 +364,7 @@ class SessionActivity : AppCompatActivity(),
     }
 
     private fun reconnect() {
+        mainHandler.removeCallbacks(autoRetryRunnable)
         val old = instance
         instance = 0L
         phase = Phase.ENDED
@@ -363,6 +389,7 @@ class SessionActivity : AppCompatActivity(),
 
     private fun disconnectAndFinish() {
         disconnectRequested = true
+        mainHandler.removeCallbacks(autoRetryRunnable)
         val inst = instance
         if (inst != 0L && (phase == Phase.CONNECTED || phase == Phase.CONNECTING)) {
             phase = Phase.DISCONNECTING
@@ -440,6 +467,35 @@ class SessionActivity : AppCompatActivity(),
         binding.btnCancel.text = "返回"
         binding.tvOverlayTitle.text = "连接已断开"
         binding.tvOverlayDetail.text = "与 ${profile.name.ifBlank { profile.host }} 的远程桌面会话已结束。\n可能是网络中断，或电脑上的会话被注销/被其他设备接管。"
+    }
+
+    /** 断线后等待片刻自动重连（最多 MAX_AUTO_RETRY 次），期间显示遮罩，可点「取消」退出。 */
+    private fun showAutoRetryOverlay(attempt: Int) {
+        binding.overlay.visibility = View.VISIBLE
+        binding.progress.visibility = View.VISIBLE
+        binding.overlayButtons.visibility = View.VISIBLE
+        binding.btnRetry.visibility = View.GONE
+        binding.btnCancel.text = "取消"
+        binding.tvOverlayTitle.text = "连接已断开"
+        binding.tvOverlayDetail.text = "与 ${profile.name.ifBlank { profile.host }} 的连接中断了。\n正在自动重连（第 $attempt/$MAX_AUTO_RETRY 次）…"
+    }
+
+    /** 安全协商类失败且未开启旧系统兼容时，主动提示一键开启并重试（典型场景：连接 Windows 7）。 */
+    private fun maybeSuggestLegacy(raw: String, certRejected: Boolean) {
+        if (profile.legacyCompat || legacyPrompted || certRejected) return
+        if (!RdpErrors.looksLikeLegacySecurityFailure(raw)) return
+        legacyPrompted = true
+        MaterialAlertDialogBuilder(this)
+            .setTitle("可能是 Windows 7 / 旧系统")
+            .setMessage("这台电脑的登录安全协商方式较旧（例如 Windows 7 默认只启用 TLS 1.0）。\n\n是否打开「旧系统兼容（Windows 7 / Server 2008 R2）」并立即重试？")
+            .setNegativeButton("暂不", null)
+            .setPositiveButton("开启兼容并重试") { _, _ ->
+                profile.legacyCompat = true
+                ProfileStore.addOrUpdate(this, profile)
+                Toast.makeText(this, "已开启旧系统兼容，正在重连…", Toast.LENGTH_SHORT).show()
+                reconnect()
+            }
+            .show()
     }
 
     private fun onConnectedUi() {
@@ -522,7 +578,11 @@ class SessionActivity : AppCompatActivity(),
         }
         binding.tvStats.visibility = View.VISIBLE
         val res = if (rdpW > 0) "${rdpW}×${rdpH}" else "--"
-        binding.tvStats.text = "$res · 刷新 $lastRate 次/秒 · RDP"
+        val duration = if (connectedAt > 0) {
+            val sec = ((System.currentTimeMillis() - connectedAt) / 1000).coerceAtLeast(0)
+            String.format(Locale.US, " · 已连接 %02d:%02d", sec / 60, sec % 60)
+        } else ""
+        binding.tvStats.text = "$res · $lastRate 帧/秒$duration · RDP"
     }
 
     // ---------------------------------------------------------------------------------------
@@ -537,6 +597,9 @@ class SessionActivity : AppCompatActivity(),
     override fun OnConnectionSuccess(inst: Long) {
         if (inst != instance) return
         phase = Phase.CONNECTED
+        autoRetryCount = 0
+        connectedAt = System.currentTimeMillis()
+        mainHandler.removeCallbacks(autoRetryRunnable)
         profile.lastConnected = System.currentTimeMillis()
         ProfileStore.addOrUpdate(this, profile)
         mainHandler.post {
@@ -560,6 +623,7 @@ class SessionActivity : AppCompatActivity(),
                 finishQuietly()
             } else {
                 showErrorOverlay(RdpErrors.explain(raw, certRejected = rejected), canRetry = true)
+                maybeSuggestLegacy(raw, rejected)
             }
         }
     }
@@ -581,7 +645,14 @@ class SessionActivity : AppCompatActivity(),
             if (disconnectRequested) {
                 finishQuietly()
             } else if (wasConnected) {
-                showDisconnectedOverlay()
+                if (ProfileStore.autoReconnect(this) && autoRetryCount < MAX_AUTO_RETRY) {
+                    autoRetryCount++
+                    showAutoRetryOverlay(autoRetryCount)
+                    mainHandler.removeCallbacks(autoRetryRunnable)
+                    mainHandler.postDelayed(autoRetryRunnable, AUTO_RETRY_DELAY_MS)
+                } else {
+                    showDisconnectedOverlay()
+                }
             }
         }
     }
@@ -788,6 +859,14 @@ class SessionActivity : AppCompatActivity(),
         }
         binding.surface.mode = mode
         binding.btnMode.text = mode.shortLabel
+        ProfileStore.setTouchMode(
+            this,
+            when (mode) {
+                TouchMode.TRACKPAD -> "trackpad"
+                TouchMode.POINTER -> "pointer"
+                TouchMode.DIRECT -> "direct"
+            }
+        )
         val hint = when (mode) {
             TouchMode.DIRECT -> "直接触摸：点哪点哪；双指轻点=右键；长按后拖动=拖拽"
             TouchMode.TRACKPAD -> "触控板：滑动移动指针；轻点=左键；双指轻点=右键；双击后拖动=拖拽"
@@ -1181,6 +1260,7 @@ class SessionActivity : AppCompatActivity(),
 
     override fun onDestroy() {
         statsRunning = false
+        connectedAt = 0L
         mainHandler.removeCallbacksAndMessages(null)
         certLatch?.let { latch ->
             certAccepted = false

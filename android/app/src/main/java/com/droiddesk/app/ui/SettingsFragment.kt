@@ -38,6 +38,7 @@ class SettingsFragment : Fragment() {
         binding.swPhysLayout.isChecked = ProfileStore.physicalDeviceLayout(ctx)
         binding.swAxisLock.isChecked = ProfileStore.axisLock(ctx)
         binding.swBackEsc.isChecked = ProfileStore.backAsEsc(ctx)
+        binding.swAutoReconnect.isChecked = ProfileStore.autoReconnect(ctx)
 
         binding.swAudio.setOnCheckedChangeListener { _, v -> ProfileStore.setAudioEnabled(ctx, v) }
         binding.swClipboard.setOnCheckedChangeListener { _, v -> ProfileStore.setClipboardEnabled(ctx, v) }
@@ -47,6 +48,7 @@ class SettingsFragment : Fragment() {
         binding.swPhysLayout.setOnCheckedChangeListener { _, v -> ProfileStore.setPhysicalDeviceLayout(ctx, v) }
         binding.swAxisLock.setOnCheckedChangeListener { _, v -> ProfileStore.setAxisLock(ctx, v) }
         binding.swBackEsc.setOnCheckedChangeListener { _, v -> ProfileStore.setBackAsEsc(ctx, v) }
+        binding.swAutoReconnect.setOnCheckedChangeListener { _, v -> ProfileStore.setAutoReconnect(ctx, v) }
     }
 
     override fun onDestroyView() {
