@@ -5,7 +5,7 @@
 
 [![Platform](https://img.shields.io/badge/Android-7.0%2B%20(arm64--v8)-3DDC84?logo=android&logoColor=white)](#系统要求)
 [![Engine](https://img.shields.io/badge/FreeRDP-3.35.0-blue)](#技术栈)
-[![Version](https://img.shields.io/badge/version-v2.0.1-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.0.2-orange)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0%20%2F%20MPL--2.0-lightgrey)](LICENSE)
 
 ---
@@ -24,6 +24,9 @@
 - **剪贴板双向**：手机复制 → 电脑 `Ctrl+V`；电脑复制文字 → 自动同步到手机剪贴板（可关闭）。
 - **横竖屏自适应（v2.0.1）**：分辨率设为“跟随手机”时，旋转屏幕会自动请求电脑把桌面改成与新方向一致的分辨率，不再出现竖屏桌面嵌在横屏里的两侧大黑边；电脑不支持动态调整时也有提示。
 - **画面不被遮挡（v2.0.1）**：桌面自动避开顶部工具栏与底部按键条；三指轻点或「⋮ → 隐藏工具栏和按键栏」可进入全屏沉浸。
+- **指针手感可调（v2.0.2，参考 aRDP / Vento）**：设置里可调「指针灵敏度」0.5×–2.5×（步进 0.1×）；默认开启「单指方向锁定」，滑动时锁定主方向、次方向只保留 20% 位移，减少斜向误触，手指微抖也不容易跑偏。
+- **会话屏幕方向可选（v2.0.2，参考 aRDP「强制横屏」）**：设置里可选 跟随系统 / 横屏 / 竖屏；「跟随系统」会尊重手机本身的旋转锁定（旧版强制 fullSensor 会无视旋转锁，已修），躺卧玩手机可固定横屏防误转。
+- **返回键发送 Esc（v2.0.2，参考 aRDP）**：可选开启，连接后按系统返回键直接向电脑发 Esc；隐藏/显示工具栏改用三指轻点。
 - **画质三档**：高清（RemoteFX + 壁纸/主题/动画）/ 均衡（RemoteFX + 精简特效）/ 省流（纯位图 + 关闭特效）。
 - **多台电脑管理**：配置保存在本机，支持多套配置、分辨率（跟随手机 / 1280×720 / 1600×900 / 1920×1080）、默认画质等设置。
 
@@ -35,8 +38,8 @@
 
 ## 下载安装
 
-- 最新安装包：[`release/DroidDesk-RDP-v2.0.1.apk`](release/DroidDesk-RDP-v2.0.1.apk)（约 16.4 MB，v2.0.1）
-  - SHA-256：`d2d22ee6d5321683e144af9c5617c62089efee221dc153cfa696ea483231dea4`
+- 最新安装包：[`release/DroidDesk-RDP-v2.0.2.apk`](release/DroidDesk-RDP-v2.0.2.apk)（17,216,097 字节 ≈ 16.4 MB，v2.0.2，可直接覆盖 v2.0.1 安装）
+  - SHA-256：`5776b0c020782a8b21c2fe1813eb700bd2887e8b8ff1b51429a31d6e765e8757`
   - 签名：Android 调试签名（v2 方案），APK Signature Scheme v2；证书 SHA-256 `136c02fe…cf96f91`
   - 可从 GitHub Releases 下载同一文件
 - 也可以自行构建，见下方「构建」。
@@ -121,7 +124,7 @@ Linux/macOS：`bash scripts/build-apk.sh`
 
 ## 发布到 GitHub
 
-仓库已初始化好本地 Git 提交，并附带一键发布脚本（会创建公开仓库并推送 `main` 分支，同时打 `v2.0.1` 标签）：
+仓库已初始化好本地 Git 提交，并附带一键发布脚本（会创建公开仓库并推送 `main` 分支，同时打 `v2.0.2` 标签）：
 
 - Windows：`powershell -ExecutionPolicy Bypass -File scripts/publish-to-github.ps1 -RepoName DroidDesk-RDP`
 - Linux/macOS：`bash scripts/publish-to-github.sh DroidDesk-RDP`
@@ -136,6 +139,7 @@ Linux/macOS：`bash scripts/build-apk.sh`
 4. 连接信息（含密码）仅保存在手机本机应用私有存储的 SharedPreferences 中，未额外加密；请给手机设置锁屏密码。
 5. 动态改分辨率依赖电脑的“显示控制”通道（Windows 10/11 专业版支持）；不支持的电脑会在旋转时提示，可断开重连或用固定分辨率。
 6. 当前版本尚未在多种机型/系统版本上做兼容性测试。
+7. 会话屏幕方向、指针灵敏度、方向锁定等设置修改后，对下一次进入的会话生效（已连接的会话重新进入即可）。
 
 ## 贡献
 

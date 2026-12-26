@@ -14,6 +14,14 @@ object ProfileStore {
     private const val KEY_CLIPBOARD = "clipboard"
     private const val KEY_INVERT_SCROLL = "invert_scroll"
     private const val KEY_PHYSICAL_DEVICE_LAYOUT = "physical_device_layout"
+    private const val KEY_POINTER_SENSITIVITY = "pointer_sensitivity"
+    private const val KEY_AXIS_LOCK = "axis_lock"
+    private const val KEY_SESSION_ORIENTATION = "session_orientation"
+    private const val KEY_BACK_AS_ESC = "back_as_esc"
+
+    const val ORIENT_AUTO = "auto"
+    const val ORIENT_LANDSCAPE = "landscape"
+    const val ORIENT_PORTRAIT = "portrait"
 
     private fun prefs(ctx: Context) =
         ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -96,5 +104,40 @@ object ProfileStore {
 
     fun setPhysicalDeviceLayout(ctx: Context, v: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_PHYSICAL_DEVICE_LAYOUT, v).apply()
+    }
+
+    // ---- v2.0.2 体验优化（参考 aRDP / Vento 等开源客户端）----
+
+    /** 指针灵敏度倍率，0.5x ~ 2.5x，默认 1.0x。 */
+    fun pointerSensitivity(ctx: Context): Float =
+        prefs(ctx).getFloat(KEY_POINTER_SENSITIVITY, 1.0f).coerceIn(0.5f, 2.5f)
+
+    fun setPointerSensitivity(ctx: Context, v: Float) {
+        prefs(ctx).edit().putFloat(KEY_POINTER_SENSITIVITY, v.coerceIn(0.5f, 2.5f)).apply()
+    }
+
+    /** 单指滑动方向锁定（减少斜向误触），默认开启。 */
+    fun axisLock(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_AXIS_LOCK, true)
+
+    fun setAxisLock(ctx: Context, v: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_AXIS_LOCK, v).apply()
+    }
+
+    /** 会话屏幕方向：auto / landscape / portrait。 */
+    fun sessionOrientation(ctx: Context): String {
+        val v = prefs(ctx).getString(KEY_SESSION_ORIENTATION, ORIENT_AUTO) ?: ORIENT_AUTO
+        return if (v == ORIENT_LANDSCAPE || v == ORIENT_PORTRAIT) v else ORIENT_AUTO
+    }
+
+    fun setSessionOrientation(ctx: Context, v: String) {
+        val safe = if (v == ORIENT_LANDSCAPE || v == ORIENT_PORTRAIT) v else ORIENT_AUTO
+        prefs(ctx).edit().putString(KEY_SESSION_ORIENTATION, safe).apply()
+    }
+
+    /** 连接后按系统返回键改为向电脑发送 Esc，默认关闭。 */
+    fun backAsEsc(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_BACK_AS_ESC, false)
+
+    fun setBackAsEsc(ctx: Context, v: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_BACK_AS_ESC, v).apply()
     }
 }

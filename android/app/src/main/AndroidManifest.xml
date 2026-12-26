@@ -35,7 +35,6 @@
             android:name=".ui.SessionActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|smallestScreenSize|density|uiMode"
             android:exported="false"
-            android:screenOrientation="fullSensor"
             android:theme="@style/Theme.DroidDesk.Session"
             android:windowSoftInputMode="adjustNothing|stateAlwaysHidden" />
     </application>

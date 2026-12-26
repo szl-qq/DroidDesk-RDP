@@ -68,6 +68,12 @@ class RdpSurfaceView @JvmOverloads constructor(
     var callback: Callback? = null
     var invertScroll: Boolean = false
 
+    /** 指针灵敏度倍率（0.5x~2.5x），对触控板与鼠标加速两种模式生效。 */
+    var pointerSensitivity: Float = 1f
+
+    /** 单指方向锁定：滑动时锁定主方向，把次方向位移压低，减少斜向误触（参考 Vento 的 axis locking）。 */
+    var axisLock: Boolean = true
+
     var mode: TouchMode = TouchMode.DIRECT
         set(value) {
             if (field == value) return
@@ -129,6 +135,8 @@ class RdpSurfaceView @JvmOverloads constructor(
     private var zoomLastSpan = 1f
     private var scrollAccX = 0f
     private var scrollAccY = 0f
+    // 单指方向锁：0=未锁定，1=水平，2=垂直
+    private var axisLockedDir = 0
     private var lastTapUpTime = 0L
     private var lastTapDownX = 0f
     private var lastTapDownY = 0f
@@ -402,6 +410,7 @@ class RdpSurfaceView @JvmOverloads constructor(
         threeMoved = false
         scrollAccX = 0f
         scrollAccY = 0f
+        axisLockedDir = 0
         val now = SystemClock.uptimeMillis()
         if (mode != TouchMode.DIRECT && now - lastTapUpTime in 0..320 &&
             hypot(downX - lastTapDownX, downY - lastTapDownY) < 3f * slop
@@ -525,9 +534,25 @@ class RdpSurfaceView @JvmOverloads constructor(
                     removeCallbacks(longPressRunnable)
                 }
                 if (moved || leftDown) {
+                    var mx = dxv
+                    var my = dyv
+                    if (axisLock) {
+                        if (axisLockedDir == 0) {
+                            val tx = x - downX
+                            val ty = y - downY
+                            if (hypot(tx, ty) > slop * 1.6f) {
+                                if (abs(tx) > abs(ty) * 1.6f) axisLockedDir = 1
+                                else if (abs(ty) > abs(tx) * 1.6f) axisLockedDir = 2
+                            }
+                        }
+                        // 锁定主方向后，次方向只保留 20% 位移：手感接近纯平移动，又保留斜向微调能力
+                        if (axisLockedDir == 1) my *= 0.2f
+                        else if (axisLockedDir == 2) mx *= 0.2f
+                    }
                     val s = scale.coerceAtLeast(0.01f)
-                    val gain = if (mode == TouchMode.TRACKPAD) 1.35f else accelGain(dxv, dyv)
-                    moveCursorBy(dxv / s * gain, dyv / s * gain)
+                    val sens = pointerSensitivity.coerceIn(0.5f, 2.5f)
+                    val gain = if (mode == TouchMode.TRACKPAD) 1.35f * sens else accelGain(dxv, dyv) * sens
+                    moveCursorBy(mx / s * gain, my / s * gain)
                 }
             }
         }
@@ -693,6 +718,7 @@ class RdpSurfaceView @JvmOverloads constructor(
         gesture = G_UNDECIDED
         twoFingerMoved = false
         ignoreUntilUp = false
+        axisLockedDir = 0
         activePointerId = MotionEvent.INVALID_POINTER_ID
     }
 

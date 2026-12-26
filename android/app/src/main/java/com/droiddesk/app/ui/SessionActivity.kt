@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Build
@@ -127,6 +128,7 @@ class SessionActivity : AppCompatActivity(),
         }
         profile = p
 
+        applySessionOrientation()
         setupWindow()
         setupUi()
         setupInsets()
@@ -142,12 +144,23 @@ class SessionActivity : AppCompatActivity(),
 
         binding.surface.callback = this
         binding.surface.invertScroll = ProfileStore.invertScroll(this)
+        binding.surface.pointerSensitivity = ProfileStore.pointerSensitivity(this)
+        binding.surface.axisLock = ProfileStore.axisLock(this)
         binding.surface.mode = mode
         binding.imeInput.listener = this
 
         LibFreeRDP.setEventListener(this)
 
         ensurePasswordThenConnect()
+    }
+
+    /** 会话屏幕方向：跟随系统（尊重手机旋转锁）/ 固定横屏 / 固定竖屏。 */
+    private fun applySessionOrientation() {
+        requestedOrientation = when (ProfileStore.sessionOrientation(this)) {
+            ProfileStore.ORIENT_LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            ProfileStore.ORIENT_PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
     }
 
     private fun setupWindow() {
@@ -381,6 +394,10 @@ class SessionActivity : AppCompatActivity(),
             hideIme()
         } else if (binding.overlay.visibility == View.VISIBLE && phase == Phase.ENDED) {
             disconnectAndFinish()
+        } else if (phase == Phase.CONNECTED && instance != 0L && ProfileStore.backAsEsc(this)) {
+            // 参考 aRDP：连接后把系统返回键当作 Esc 发给电脑，减少找 Esc 的操作
+            tapKey(0x1B)
+            binding.surface.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         } else {
             toggleBars()
         }
