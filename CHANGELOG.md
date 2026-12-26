@@ -2,6 +2,20 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [v2.1.1] - 2026-12-26
+
+### 新增
+- **Windows 7 / Server 2008 R2 兼容模式**：编辑电脑页新增「旧系统兼容（Windows 7 / Server 2008 R2）」开关（`PcProfile.legacyCompat`，默认关，按电脑单独保存）。开启后 `RdpArgs.build()`：
+  - 追加 `/tls:enforce:1.0` 与 `/tls:seclevel:0`：FreeRDP 3.27+（本机 3.35）默认要求 TLS 1.2 且安全级别 2，而 Windows 7 默认只启用 TLS 1.0，这是 Win7 打不开的根因；降到 TLS 1.0 + 安全级别 0 后允许握手与旧证书。
+  - 安全协商改为 `/sec:nla,tls,rdp`：NLA 不可用时可回退到 TLS 或传统 RDP 安全层（服务器设成“客户端兼容/低”时仍可连接）。
+  - 关闭 RemoteFX（不传 `/rfx`）：Win7 未装 RDP 8.x 更新时不支持，画面改走基础位图。
+- **会话页适配**：旧系统兼容模式下，分辨率选“跟随手机”时跳过自动/手动动态改分辨率（Win7 不支持 Display Control 通道），不再弹失败提示；更多菜单隐藏“按当前屏幕方向适配桌面”。
+- 编辑页开关带说明文案；使用帮助与 `docs/使用说明.txt` 增加 Windows 7 连接说明。
+
+### 说明
+- 版本号升至 2.1.1（versionCode 6）；签名与 v2.0.x / v2.1.0 相同，可直接覆盖安装，配置保留（旧配置 `legacy_compat` 缺省为 false）。
+- 以上为编译通过 + 源码走查，尚未在真实 Windows 7 机器上实测。
+
 ## [v2.1.0] - 2026-12-26
 
 ### 新增

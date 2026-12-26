@@ -41,10 +41,12 @@ class AddEditActivity : AppCompatActivity() {
             binding.etDomain.setText(p.domain)
             resValue = p.resolution
             qualityValue = p.quality
+            binding.swLegacy.isChecked = p.legacyCompat
             binding.btnDelete.visibility = android.view.View.VISIBLE
         } else {
             binding.toolbar.title = getString(R.string.add_pc)
             qualityValue = ProfileStore.defaultQuality(this)
+            binding.swLegacy.isChecked = false
             binding.etPort.setText("3389")
         }
 
@@ -167,6 +169,7 @@ class AddEditActivity : AppCompatActivity() {
             domain = domain,
             resolution = resValue,
             quality = qualityValue,
+            legacyCompat = binding.swLegacy.isChecked,
             fingerprint = old?.fingerprint ?: "",
             lastConnected = old?.lastConnected ?: 0L
         )

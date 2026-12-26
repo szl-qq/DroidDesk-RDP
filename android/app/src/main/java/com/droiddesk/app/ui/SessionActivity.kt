@@ -300,7 +300,7 @@ class SessionActivity : AppCompatActivity(),
         showConnectingOverlay()
 
         val (sw, sh) = phoneSize()
-        val args = RdpArgs.build(profile, sw, sh, ProfileStore.clipboardEnabled(this), ProfileStore.audioEnabled(this))
+        val args = RdpArgs.build(profile, sw, sh, ProfileStore.clipboardEnabled(this), ProfileStore.audioEnabled(this), profile.legacyCompat)
         Log.i(TAG, "connecting: " + RdpArgs.mask(args))
 
         val inst = LibFreeRDP.newInstance(applicationContext)
@@ -460,6 +460,8 @@ class SessionActivity : AppCompatActivity(),
     private fun syncDesktopWithOrientation(force: Boolean, notifyUser: Boolean = false) {
         if (phase != Phase.CONNECTED || instance == 0L) return
         if (profile.resolution != "fit") return
+        // Windows 7（旧系统兼容模式）等旧服务端不支持 Display Control 动态改分辨率，跳过自动适配
+        if (profile.legacyCompat) return
         val (sw, sh) = phoneSize()
         val (w, h) = RdpArgs.resolveDesktopSize(profile, sw, sh)
         if (!force) {
@@ -822,7 +824,7 @@ class SessionActivity : AppCompatActivity(),
         val popup = PopupMenu(this, anchor)
         popup.menu.add(0, 1, 0, "发送手机剪贴板")
         popup.menu.add(0, 2, 1, "适应屏幕")
-        if (profile.resolution == "fit") popup.menu.add(0, 6, 2, "按当前屏幕方向适配桌面")
+        if (profile.resolution == "fit" && !profile.legacyCompat) popup.menu.add(0, 6, 2, "按当前屏幕方向适配桌面")
         popup.menu.add(0, 3, 3, if (barsVisible) "隐藏工具栏和按键栏" else "显示工具栏和按键栏")
         popup.menu.add(0, 4, 4, "使用帮助")
         popup.menu.add(0, 5, 5, "断开连接")

@@ -15,6 +15,8 @@ data class PcProfile(
     var resolution: String = "fit",
     /** hd（高清/局域网）| balanced（均衡）| saver（省流） */
     var quality: String = "balanced",
+    /** 旧系统兼容（Windows 7 / Server 2008 R2）：TLS 1.0 + 低安全级别 + 关闭 RemoteFX。 */
+    var legacyCompat: Boolean = false,
     /** 首次连接时固定下来的服务器证书 SHA-256 指纹（十六进制，小写，无冒号）。 */
     var fingerprint: String = "",
     var lastConnected: Long = 0L
@@ -29,6 +31,7 @@ data class PcProfile(
         put("domain", domain)
         put("resolution", resolution)
         put("quality", quality)
+        put("legacy_compat", legacyCompat)
         put("fingerprint", fingerprint)
         put("lastConnected", lastConnected)
     }
@@ -47,6 +50,7 @@ data class PcProfile(
             domain = o.optString("domain"),
             resolution = o.optString("resolution", "fit").let { if (it in RESOLUTIONS) it else "fit" },
             quality = o.optString("quality", "balanced").let { if (it in QUALITIES) it else "balanced" },
+            legacyCompat = o.optBoolean("legacy_compat", false),
             fingerprint = o.optString("fingerprint"),
             lastConnected = o.optLong("lastConnected", 0L)
         )

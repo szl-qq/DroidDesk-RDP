@@ -39,6 +39,7 @@ object RdpArgs {
         phoneH: Int,
         clipboard: Boolean,
         audio: Boolean = true,
+        legacyCompat: Boolean = profile.legacyCompat,
         logLevel: String = "WARN"
     ): Array<String> {
         val (w, h) = resolveDesktopSize(profile, phoneW, phoneH)
@@ -52,8 +53,19 @@ object RdpArgs {
         if (profile.password.isNotEmpty()) args.add("/p:" + profile.password)
         args.add(String.format(Locale.US, "/size:%dx%d", w, h))
         args.add("/bpp:32")
-        // 同时提供 NLA（CredSSP）与 TLS：电脑开启“仅允许使用网络级别身份验证”时走 NLA，关闭时自动退回 TLS
-        args.add("/sec:nla,tls")
+        if (legacyCompat) {
+            // 旧系统兼容（Windows 7 / Server 2008 R2，RDP 7.1）：
+            //  · FreeRDP 3.27+（本机 3.35）默认安全级别 2 且最低 TLS 1.2，而 Windows 7 默认只开 TLS 1.0
+            //    → 强制 TLS 1.0 并把 OpenSSL 安全级别降到 0（允许旧版自签证书/弱一点的密钥）
+            //  · 同时提供 NLA / TLS，并允许回退到传统 RDP 安全层（服务器设为“低/客户端兼容”时仍可连）
+            //  · Win7 不支持 RemoteFX，画面走基础位图
+            args.add("/sec:nla,tls,rdp")
+            args.add("/tls:enforce:1.0")
+            args.add("/tls:seclevel:0")
+        } else {
+            // 同时提供 NLA（CredSSP）与 TLS：电脑开启“仅允许使用网络级别身份验证”时走 NLA，关闭时自动退回 TLS
+            args.add("/sec:nla,tls")
+        }
         args.add("/network:auto")
 
         // 画质档位说明：本版本不含 H.264 硬件/软件解码器，因此不使用 /gfx（GFX 管线主要面向 H.264 视频流），
@@ -61,9 +73,10 @@ object RdpArgs {
         //   hd（高清）   = RemoteFX + 保留壁纸/主题/动画
         //   balanced     = RemoteFX + 关闭壁纸/动画（默认）
         //   saver（省流）= 纯位图 + 关闭全部特效，最省流量、兼容性最高
+        val allowRfx = !legacyCompat
         when (profile.quality) {
             "hd" -> {
-                args.add("/rfx")
+                if (allowRfx) args.add("/rfx")
                 args.add("+wallpaper")
                 args.add("+themes")
                 args.add("+aero")
@@ -80,7 +93,7 @@ object RdpArgs {
                 args.add("-fonts")
             }
             else -> {
-                args.add("/rfx")
+                if (allowRfx) args.add("/rfx")
                 args.add("-wallpaper")
                 args.add("+themes")
                 args.add("-aero")

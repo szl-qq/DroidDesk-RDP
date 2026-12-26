@@ -1,11 +1,11 @@
 # DroidDesk RDP · 远程桌面（安卓）
 
-> 仿微软「远程桌面」的安卓客户端：**电脑端不装任何程序**，直接连接 Windows 10/11 专业版自带的远程桌面服务（RDP，TCP 3389）。
+> 仿微软「远程桌面」的安卓客户端：**电脑端不装任何程序**，直接连接 Windows 10/11 专业版自带的远程桌面服务（RDP，TCP 3389），v2.1.1 起兼容 Windows 7 / Server 2008 R2（旧系统兼容模式）。
 > 内置开源 [FreeRDP](https://github.com/FreeRDP/FreeRDP) 引擎，Material 3 中文界面，手机触控 + 外接键鼠全支持。
 
 [![Platform](https://img.shields.io/badge/Android-7.0%2B%20(arm64--v8)-3DDC84?logo=android&logoColor=white)](#系统要求)
 [![Engine](https://img.shields.io/badge/FreeRDP-3.35.0-blue)](#技术栈)
-[![Version](https://img.shields.io/badge/version-v2.1.0-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.1.1-orange)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0%20%2F%20MPL--2.0-lightgrey)](LICENSE)
 
 ---
@@ -13,6 +13,7 @@
 ## 特性
 
 - **零电脑端**：直接连接 Windows 自带的远程桌面（`TermService` / 3389），无需安装被控端；兼容 NLA（CredSSP）与 TLS，开启“仅允许使用网络级别身份验证”的电脑也能连。
+- **Windows 7 兼容（v2.1.1）**：编辑电脑打开「旧系统兼容（Windows 7 / Server 2008 R2）」开关后，强制 TLS 1.0、降低 OpenSSL 安全级别、允许回退 RDP 安全层并关闭 RemoteFX，可连接只开 TLS 1.0 的 Win7 / Server 2008 R2 远程桌面。
 - **电脑声音播放（v2.1.0）**：内置 FreeRDP 的 OpenSL ES 音频后端，通过 RDP 音频重定向（`/sound` + `/audio-mode:0`）把 Windows 上播放的音乐、视频、系统提示音实时送到手机扬声器/耳机；可在「设置 → 会话 → 播放电脑声音」关闭。
 - **底部导航三页（v2.1.0）**：首页改为底部导航——「电脑」「设置」「帮助」，一个页签一个独立界面（Fragment 切换、保留各自状态），在非“电脑”页按返回键先回到电脑页。
 - **证书指纹固定**：首次连接弹窗展示主机、端口、证书 CN / 颁发者 / SHA-256 指纹，确认后固定在配置里；指纹变化会重新告警。
@@ -40,8 +41,8 @@
 
 ## 下载安装
 
-- 最新安装包：[`release/DroidDesk-RDP-v2.1.0.apk`](release/DroidDesk-RDP-v2.1.0.apk)（17,293,508 字节 ≈ 16.5 MB，v2.1.0，可直接覆盖 v2.0.1 / v2.0.2 安装，配置保留）
-  - SHA-256：`8568a72218399212b5f4d4226358f7306c45a53e835b7069ce19d9885313b9f9`
+- 最新安装包：[`release/DroidDesk-RDP-v2.1.1.apk`](release/DroidDesk-RDP-v2.1.1.apk)（17,219,904 字节 ≈ 16.4 MB，v2.1.1，可直接覆盖 v2.0.1 / v2.0.2 / v2.1.0 安装，配置保留）
+  - SHA-256：`12984ab14c850f4744f7f70444692388518360af5e95cdf057ef47ed01952712`
   - 签名：Android 调试签名（v2 方案），APK Signature Scheme v2；证书 SHA-256 `136c02fe…cf96f91`
   - 可从 GitHub Releases 下载同一文件
 - 也可以自行构建，见下方「构建」。
@@ -51,13 +52,13 @@
 | 端 | 要求 |
 |---|---|
 | 手机 | Android 7.0（API 24）及以上，**arm64-v8a**（2016 年以后的 64 位手机），约 40 MB 存储 |
-| 电脑 | Windows 10 / 11 **专业版 / 企业版 / 教育版**（家庭版不带远程桌面服务端），已启用“远程桌面”，登录账户设置了密码 |
+| 电脑 | Windows 10 / 11 **专业版 / 企业版 / 教育版**（家庭版不带远程桌面服务端），已启用“远程桌面”，登录账户设置了密码；Windows 7 SP1 / Server 2008 R2 专业版及以上需在编辑电脑时打开「旧系统兼容」 |
 | 网络 | 手机与电脑在同一局域网（或经 VPN / 端口映射互通）；电脑防火墙放行远程桌面 |
 
 ## 使用步骤
 
 1. 电脑：`设置 → 系统 → 远程桌面 → 启用远程桌面`；`cmd → ipconfig` 记下 IPv4 地址（如 `192.168.1.9`）；`whoami` 查看用户名。
-2. 手机安装 APK，打开后点 `+ 添加电脑`：地址、用户名、密码（电脑登录密码）、分辨率、画质 → `保存并连接`。
+2. 手机安装 APK，打开后点 `+ 添加电脑`：地址、用户名、密码（电脑登录密码）、分辨率、画质 → `保存并连接`。连接 Windows 7 时打开「旧系统兼容（Windows 7 / Server 2008 R2）」并选固定分辨率。
 3. 首次连接核对证书弹窗 → `信任并继续`。
 4. 连上后就是电脑桌面。顶部有返回、模式切换、键盘、更多；底部是按键条。电脑上的声音会从手机播放。
 5. 首页底部是导航栏：「电脑」（已保存的电脑列表）/「设置」/「帮助」（使用帮助与版本信息），左右滑动点按即可切换页面。
@@ -127,7 +128,7 @@ Linux/macOS：`bash scripts/build-apk.sh`
 
 ## 发布到 GitHub
 
-仓库已初始化好本地 Git 提交，并附带一键发布脚本（会创建公开仓库并推送 `main` 分支，同时打 `v2.1.0` 标签）：
+仓库已初始化好本地 Git 提交，并附带一键发布脚本（会创建公开仓库并推送 `main` 分支，同时打 `v2.1.1` 标签）：
 
 - Windows：`powershell -ExecutionPolicy Bypass -File scripts/publish-to-github.ps1 -RepoName DroidDesk-RDP`
 - Linux/macOS：`bash scripts/publish-to-github.sh DroidDesk-RDP`
@@ -143,7 +144,8 @@ Linux/macOS：`bash scripts/build-apk.sh`
 5. 动态改分辨率依赖电脑的“显示控制”通道（Windows 10/11 专业版支持）；不支持的电脑会在旋转时提示，可断开重连或用固定分辨率。
 6. 当前版本尚未在多种机型/系统版本上做兼容性测试。
 7. 会话屏幕方向、指针灵敏度、方向锁定、声音开关等设置修改后，对下一次进入的会话生效（已连接的会话重新进入即可）。
-8. 暂不支持“麦克风重定向”（手机麦克风送到电脑）；声音播放走 RDP 标准 PCM 重定向，局域网流畅，低带宽网络下约占用 1–1.5 Mbps（可在设置里关闭声音）。
+8. Windows 7 兼容模式：需 Win7 SP1，且只支持基础位图（关闭 RemoteFX）、不支持动态改分辨率（屏幕方向变化后不会自动重设桌面大小）；Win7 若关闭了 NLA 仍可经 RDP 安全层回退连接，但建议开启 NLA + 账户密码；家庭版/家庭普通版仍无远程桌面服务端。
+9. 暂不支持“麦克风重定向”（手机麦克风送到电脑）；声音播放走 RDP 标准 PCM 重定向，局域网流畅，低带宽网络下约占用 1–1.5 Mbps（可在设置里关闭声音）。
 
 ## 贡献
 
