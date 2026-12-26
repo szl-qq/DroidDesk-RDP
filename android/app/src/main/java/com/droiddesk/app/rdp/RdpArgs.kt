@@ -33,7 +33,14 @@ object RdpArgs {
         return w.coerceAtLeast(800) to h.coerceAtLeast(600)
     }
 
-    fun build(profile: PcProfile, phoneW: Int, phoneH: Int, clipboard: Boolean, logLevel: String = "WARN"): Array<String> {
+    fun build(
+        profile: PcProfile,
+        phoneW: Int,
+        phoneH: Int,
+        clipboard: Boolean,
+        audio: Boolean = true,
+        logLevel: String = "WARN"
+    ): Array<String> {
         val (w, h) = resolveDesktopSize(profile, phoneW, phoneH)
         val args = ArrayList<String>(32)
         args.add(TAG) // argv[0]
@@ -84,6 +91,13 @@ object RdpArgs {
         }
 
         if (clipboard) args.add("+clipboard")
+        // 音频：原生库 libfreerdp-client3.so 已内置 OpenSL ES 播放后端（rdpsnd-client-opensles），
+        // 无需额外 .so 或 Android 权限。/sound 注册 rdpsnd 静态+动态通道（自动选中 opensles），
+        // /audio-mode:0 表示“重定向到本地”（手机扬声器/耳机播放）。
+        if (audio) {
+            args.add("/sound")
+            args.add("/audio-mode:0")
+        }
         args.add("/disp")
         args.add("/kbd:unicode:on")
         args.add("/log-level:" + logLevel)

@@ -2,6 +2,23 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [v2.1.0] - 2026-12-26
+
+### 新增
+- **电脑声音播放（RDP 音频重定向）**：
+  - 原生层无需重编：FreeRDP 3.35 Android 客户端库 `libfreerdp-client3.so` 在编译时已启用 `WITH_OPENSLES=ON`（`rdpsnd-client-opensles` 后端 + `libOpenSLES.so` 系统库，无需随 APK 打包或申请权限）。
+  - `RdpArgs.build()` 新增 `audio` 参数，开启时追加 `/sound`（注册 rdpsnd 静态 + 动态通道，自动选中 OpenSL ES 后端）与 `/audio-mode:0`（重定向到本地播放）；`ProfileStore` 新增 `audioEnabled`（默认开启）。
+- **主界面重构为底部导航三页**（参考主流安卓应用“一个页面一个界面、底部切换”）：
+  - `MainActivity` 改为 `BottomNavigationView` + 内容容器，三个独立页面：**电脑**（`PcListFragment`：已保存电脑列表 + 添加按钮）、**设置**（`SettingsFragment`：会话 / 输入 / 声音）、**帮助**（`AboutFragment`：使用帮助 + 版本信息 + GitHub 仓库入口）。
+  - Fragment 采用 show/hide 保留各自状态；在“设置”“帮助”页按返回键先回到“电脑”页，再按一次退出。
+  - 移除旧的右上角设置/帮助按钮与独立 `SettingsActivity`；设置内容原样迁入 `SettingsFragment`（含 v2.0.2 的指针灵敏度、单指方向锁定、会话屏幕方向、返回键 Esc），并新增「播放电脑声音」开关。
+  - 新增资源：`res/menu/bottom_nav.xml`、`res/color/nav_item_color.xml`、`fragment_pc_list.xml`、`fragment_settings.xml`、`fragment_about.xml`。
+
+### 说明
+- 版本号升至 2.1.0（versionCode 5）；签名与 v2.0.x 相同，可直接覆盖安装。
+- 帮助文案与使用说明补充了声音播放与底部导航的说明。
+- 以上改动为编译通过 + 源码走查（已核对 APK 内 `libfreerdp-client3.so` 含 `rdpsnd_opensles` 符号与 `slCreateEngine` 依赖、`libOpenSLES.so` 为 Android 系统库），尚未真机二次实测。
+
 ## [v2.0.2] - 2026-12-26
 
 参考 GitHub 上同类开源客户端（aRDP / aFreeRDP、Vento、RustDesk、微软远程桌面）的交互做的体验优化；**原生库未变，纯 Java/Kotlin、布局与文档修改**。

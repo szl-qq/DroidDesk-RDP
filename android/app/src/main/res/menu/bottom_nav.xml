@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_pc"
+        android:icon="@drawable/ic_monitor"
+        android:title="电脑" />
+    <item
+        android:id="@+id/nav_settings"
+        android:icon="@drawable/ic_settings"
+        android:title="设置" />
+    <item
+        android:id="@+id/nav_about"
+        android:icon="@drawable/ic_help"
+        android:title="帮助" />
+</menu>

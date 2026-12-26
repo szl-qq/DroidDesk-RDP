@@ -1,14 +1,23 @@
-﻿# 一键发布 DroidDesk RDP v2.0.2 到 GitHub（提交 → 推送 main → 打 tag → 创建 Release 并上传 APK）
-# 用法：在任意位置运行  powershell -ExecutionPolicy Bypass -File scripts\publish-v2.0.2.ps1
+﻿# 一键发布 DroidDesk RDP v2.1.0 到 GitHub（清理旧文件 → 提交 → 推送 main → 打 tag → 创建 Release 并上传 APK）
+# 用法：在任意位置运行  powershell -ExecutionPolicy Bypass -File scripts\publish-v2.1.0.ps1
 # 令牌从 %USERPROFILE%\.git-credentials 读取，不会打印到屏幕。
 $ErrorActionPreference = "Stop"
-$Version = "2.0.2"
+$Version = "2.1.0"
 $Tag = "v$Version"
 $RepoName = "DroidDesk-RDP"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $RepoRoot
 
 if (-not (Test-Path ".git")) { throw "未找到 .git，请确认脚本位于仓库的 scripts 目录内" }
+
+# 0) 清理 v2.1.0 已移除的旧文件（设置页改为底部导航 Fragment）
+foreach ($old in @(
+    "android\app\src\main\java\com\droiddesk\app\ui\SettingsActivity.kt",
+    "android\app\src\main\res\layout\activity_settings.xml",
+    "scripts\publish-v2.0.2.ps1"
+)) {
+    if (Test-Path $old) { Remove-Item -Force $old; Write-Host "已移除旧文件：$old" }
+}
 
 # 1) 读取 GitHub 令牌
 $credFile = Join-Path $env:USERPROFILE ".git-credentials"
@@ -24,7 +33,7 @@ $Token = [System.Uri]::UnescapeDataString($m.Groups[2].Value)
 git add -A
 $pending = git status --porcelain
 if ($pending) {
-    git commit -m "feat: v$Version — 指针灵敏度、单指方向锁定、会话屏幕方向、返回键 Esc"
+    git commit -m "feat: v$Version — RDP audio playback (OpenSL ES) + bottom navigation (PC / Settings / Help)"
     if ($LASTEXITCODE -ne 0) { throw "git commit 失败" }
 } else {
     Write-Host "工作区无新改动，跳过提交"

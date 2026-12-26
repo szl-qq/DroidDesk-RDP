@@ -32,6 +32,10 @@
         <item name="android:textStyle">bold</item>
     </style>
 
+    <style name="Widget.DroidDesk.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/primary_container</item>
+    </style>
+
     <style name="Widget.DroidDesk.SegmentButton" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:textSize">14sp</item>
         <item name="android:minHeight">44dp</item>

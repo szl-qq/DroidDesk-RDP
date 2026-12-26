@@ -5,7 +5,7 @@
 
 [![Platform](https://img.shields.io/badge/Android-7.0%2B%20(arm64--v8)-3DDC84?logo=android&logoColor=white)](#系统要求)
 [![Engine](https://img.shields.io/badge/FreeRDP-3.35.0-blue)](#技术栈)
-[![Version](https://img.shields.io/badge/version-v2.0.2-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.1.0-orange)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0%20%2F%20MPL--2.0-lightgrey)](LICENSE)
 
 ---
@@ -13,6 +13,8 @@
 ## 特性
 
 - **零电脑端**：直接连接 Windows 自带的远程桌面（`TermService` / 3389），无需安装被控端；兼容 NLA（CredSSP）与 TLS，开启“仅允许使用网络级别身份验证”的电脑也能连。
+- **电脑声音播放（v2.1.0）**：内置 FreeRDP 的 OpenSL ES 音频后端，通过 RDP 音频重定向（`/sound` + `/audio-mode:0`）把 Windows 上播放的音乐、视频、系统提示音实时送到手机扬声器/耳机；可在「设置 → 会话 → 播放电脑声音」关闭。
+- **底部导航三页（v2.1.0）**：首页改为底部导航——「电脑」「设置」「帮助」，一个页签一个独立界面（Fragment 切换、保留各自状态），在非“电脑”页按返回键先回到电脑页。
 - **证书指纹固定**：首次连接弹窗展示主机、端口、证书 CN / 颁发者 / SHA-256 指纹，确认后固定在配置里；指纹变化会重新告警。
 - **三种触摸模式**（顶栏一键切换）
   - **直接触摸**：点哪点哪；轻点=左键，长按 0.4s 后拖动=按住左键拖拽，双指轻点=右键，双指长按=中键，双指滑动=滚轮，双指捏合=缩放（1–5×），放大后单指拖动或三指拖动=平移。
@@ -38,8 +40,8 @@
 
 ## 下载安装
 
-- 最新安装包：[`release/DroidDesk-RDP-v2.0.2.apk`](release/DroidDesk-RDP-v2.0.2.apk)（17,216,097 字节 ≈ 16.4 MB，v2.0.2，可直接覆盖 v2.0.1 安装）
-  - SHA-256：`5776b0c020782a8b21c2fe1813eb700bd2887e8b8ff1b51429a31d6e765e8757`
+- 最新安装包：[`release/DroidDesk-RDP-v2.1.0.apk`](release/DroidDesk-RDP-v2.1.0.apk)（17,293,508 字节 ≈ 16.5 MB，v2.1.0，可直接覆盖 v2.0.1 / v2.0.2 安装，配置保留）
+  - SHA-256：`8568a72218399212b5f4d4226358f7306c45a53e835b7069ce19d9885313b9f9`
   - 签名：Android 调试签名（v2 方案），APK Signature Scheme v2；证书 SHA-256 `136c02fe…cf96f91`
   - 可从 GitHub Releases 下载同一文件
 - 也可以自行构建，见下方「构建」。
@@ -57,8 +59,9 @@
 1. 电脑：`设置 → 系统 → 远程桌面 → 启用远程桌面`；`cmd → ipconfig` 记下 IPv4 地址（如 `192.168.1.9`）；`whoami` 查看用户名。
 2. 手机安装 APK，打开后点 `+ 添加电脑`：地址、用户名、密码（电脑登录密码）、分辨率、画质 → `保存并连接`。
 3. 首次连接核对证书弹窗 → `信任并继续`。
-4. 连上后就是电脑桌面。顶部有返回、模式切换、键盘、更多；底部是按键条。
-5. 更详细的图文步骤、手势表、常见问题见 [`docs/使用说明.txt`](docs/使用说明.txt)。
+4. 连上后就是电脑桌面。顶部有返回、模式切换、键盘、更多；底部是按键条。电脑上的声音会从手机播放。
+5. 首页底部是导航栏：「电脑」（已保存的电脑列表）/「设置」/「帮助」（使用帮助与版本信息），左右滑动点按即可切换页面。
+6. 更详细的图文步骤、手势表、常见问题见 [`docs/使用说明.txt`](docs/使用说明.txt)。
 
 > 注意：Windows 客户端版同一时间只允许一个交互会话，手机连接后电脑本机会锁屏（Windows 机制）；断开后在电脑输入密码解锁即可。
 > 合法提示：请只连接你本人拥有或已获得明确授权的电脑与账户。
@@ -70,7 +73,7 @@
 | 协议引擎 | FreeRDP 3.35.0（`stable-3.0` 分支，commit `61927fa`）官方 Android JNI 层，NDK r26b 交叉编译为 `arm64-v8a` 动态库后内置进 APK |
 | 加密 | OpenSSL 4.0.1（静态/动态交叉编译）；禁用 FFmpeg / OpenH264 / MediaCodec / Opus / WebP / JPEG / PNG / cJSON，画面走 RDP 传统位图与 RemoteFX（纯软件解码） |
 | URI 解析 | uriparser 1.0.2 |
-| UI | Kotlin 1.9.24 + AndroidX + Material 3，ViewBinding；自绘桌面视图 `RdpSurfaceView` 处理位图绘制、缩放平移、指针绘制与全部手势 |
+| UI | Kotlin 1.9.24 + AndroidX + Material 3，ViewBinding；主界面为底部导航（BottomNavigationView）+ 三个 Fragment（`PcListFragment` / `SettingsFragment` / `AboutFragment`）；自绘桌面视图 `RdpSurfaceView` 处理位图绘制、缩放平移、指针绘制与全部手势 |
 | 构建 | AGP 8.5.2 / Gradle 8.7 / JDK 17 / compileSdk 34 / minSdk 24 |
 
 ### 仓库结构
@@ -124,7 +127,7 @@ Linux/macOS：`bash scripts/build-apk.sh`
 
 ## 发布到 GitHub
 
-仓库已初始化好本地 Git 提交，并附带一键发布脚本（会创建公开仓库并推送 `main` 分支，同时打 `v2.0.2` 标签）：
+仓库已初始化好本地 Git 提交，并附带一键发布脚本（会创建公开仓库并推送 `main` 分支，同时打 `v2.1.0` 标签）：
 
 - Windows：`powershell -ExecutionPolicy Bypass -File scripts/publish-to-github.ps1 -RepoName DroidDesk-RDP`
 - Linux/macOS：`bash scripts/publish-to-github.sh DroidDesk-RDP`
@@ -139,7 +142,8 @@ Linux/macOS：`bash scripts/build-apk.sh`
 4. 连接信息（含密码）仅保存在手机本机应用私有存储的 SharedPreferences 中，未额外加密；请给手机设置锁屏密码。
 5. 动态改分辨率依赖电脑的“显示控制”通道（Windows 10/11 专业版支持）；不支持的电脑会在旋转时提示，可断开重连或用固定分辨率。
 6. 当前版本尚未在多种机型/系统版本上做兼容性测试。
-7. 会话屏幕方向、指针灵敏度、方向锁定等设置修改后，对下一次进入的会话生效（已连接的会话重新进入即可）。
+7. 会话屏幕方向、指针灵敏度、方向锁定、声音开关等设置修改后，对下一次进入的会话生效（已连接的会话重新进入即可）。
+8. 暂不支持“麦克风重定向”（手机麦克风送到电脑）；声音播放走 RDP 标准 PCM 重定向，局域网流畅，低带宽网络下约占用 1–1.5 Mbps（可在设置里关闭声音）。
 
 ## 贡献
 

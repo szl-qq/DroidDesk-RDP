@@ -18,6 +18,7 @@ object ProfileStore {
     private const val KEY_AXIS_LOCK = "axis_lock"
     private const val KEY_SESSION_ORIENTATION = "session_orientation"
     private const val KEY_BACK_AS_ESC = "back_as_esc"
+    private const val KEY_AUDIO_ENABLED = "audio_enabled"
 
     const val ORIENT_AUTO = "auto"
     const val ORIENT_LANDSCAPE = "landscape"
@@ -139,5 +140,12 @@ object ProfileStore {
 
     fun setBackAsEsc(ctx: Context, v: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_BACK_AS_ESC, v).apply()
+    }
+
+    /** 播放电脑声音（RDP 音频重定向到手机），默认开启。 */
+    fun audioEnabled(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_AUDIO_ENABLED, true)
+
+    fun setAudioEnabled(ctx: Context, v: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_AUDIO_ENABLED, v).apply()
     }
 }

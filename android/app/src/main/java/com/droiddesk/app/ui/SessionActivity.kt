@@ -300,7 +300,7 @@ class SessionActivity : AppCompatActivity(),
         showConnectingOverlay()
 
         val (sw, sh) = phoneSize()
-        val args = RdpArgs.build(profile, sw, sh, ProfileStore.clipboardEnabled(this))
+        val args = RdpArgs.build(profile, sw, sh, ProfileStore.clipboardEnabled(this), ProfileStore.audioEnabled(this))
         Log.i(TAG, "connecting: " + RdpArgs.mask(args))
 
         val inst = LibFreeRDP.newInstance(applicationContext)

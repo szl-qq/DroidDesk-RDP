@@ -28,10 +28,6 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".ui.SettingsActivity"
-            android:exported="false" />
-
-        <activity
             android:name=".ui.SessionActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|smallestScreenSize|density|uiMode"
             android:exported="false"
